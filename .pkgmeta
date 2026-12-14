@@ -9,3 +9,4 @@ ignore:
   - .github
   - .luacheckrc
   - .gitattributes
+  - tests
