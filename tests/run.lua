@@ -26,7 +26,8 @@ end
 local Schedule = ns.Schedule
 
 -- The time-logic tests use these fixed events, not the entries in Data.lua, so a schedule change
--- is an edit to Data.lua alone. Data.lua gets a shape check only (the last test).
+-- is an edit to Data.lua alone. The last test loads the real Data.lua and checks every entry's
+-- fields (id, name, kind, basis, weekdays, hour, minute, duration), not its days or hours.
 local raid = { id = "raid", name = "Raid", kind = "raid", basis = "eastern",
     weekdays = { 1, 3, 5 }, hour = 21, minute = 0, duration = 180, formation = 30 }
 local fishing = { id = "fishing", name = "Fishing", kind = "event", basis = "server",
@@ -438,8 +439,10 @@ test("Data.lua: the schedule entries are well formed", function()
             check(type(weekday) == "number" and weekday >= 1 and weekday <= 7 and weekday % 1 == 0,
                 label .. ": weekday value")
         end
-        check(type(event.hour) == "number" and event.hour >= 0 and event.hour <= 23, label .. ": hour")
-        check(type(event.minute) == "number" and event.minute >= 0 and event.minute <= 59, label .. ": minute")
+        check(type(event.hour) == "number" and event.hour >= 0 and event.hour <= 23 and event.hour % 1 == 0,
+            label .. ": hour")
+        check(type(event.minute) == "number" and event.minute >= 0 and event.minute <= 59
+            and event.minute % 1 == 0, label .. ": minute")
         check(type(event.duration) == "number" and event.duration > 0, label .. ": duration")
         check(event.formation == nil or (type(event.formation) == "number" and event.formation > 0),
             label .. ": formation")
