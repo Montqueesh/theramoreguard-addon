@@ -5,11 +5,17 @@
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\INV_Misc_Anchor
 ## SavedVariables: TheramoreGuardDB
+## AddonCompartmentFunc: TheramoreGuard_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: TheramoreGuard_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: TheramoreGuard_OnAddonCompartmentLeave
 ## X-Website: https://www.theramoreguard.com
 ## X-License: MIT
 # TODO (release milestone): add "## X-Curse-Project-ID: <id>" and "## X-Wago-ID: <id>".
 
 Data.lua
 Schedule.lua
+Reminders.lua
 Core.lua
 Window.lua
+Notify.lua
+Options.lua
