@@ -28,7 +28,7 @@ There is no packaged release yet. To run it from source, see "Developing" below.
 
 ## Changing the schedule
 
-Edit `Data.lua`; the comment at the top of the list explains each field. Weekdays are numbered from 1 (Sunday) to 7 (Saturday), on the event's own clock. Then run the tests: `tests/run.lua` also checks the list against the published schedule, so update its "Data.lua" test in the same change.
+Edit `Data.lua`; the comment at the top of the list explains each field. Weekdays are numbered from 1 (Sunday) to 7 (Saturday), on the event's own clock. No other file needs to change. Run the tests afterwards: they check that every entry is well formed.
 
 ## Files
 

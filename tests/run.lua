@@ -24,16 +24,14 @@ for _, file in ipairs({ "Data.lua", "Schedule.lua" }) do
 end
 
 local Schedule = ns.Schedule
-local events = ns.Data.schedule
 
-local raid, fishing
-for _, event in ipairs(events) do
-    if event.id == "raid" then
-        raid = event
-    elseif event.id == "fishing" then
-        fishing = event
-    end
-end
+-- The time-logic tests use these fixed events, not the entries in Data.lua, so a schedule change
+-- is an edit to Data.lua alone. Data.lua gets a shape check only (the last test).
+local raid = { id = "raid", name = "Raid", kind = "raid", basis = "eastern",
+    weekdays = { 1, 3, 5 }, hour = 21, minute = 0, duration = 180, formation = 30 }
+local fishing = { id = "fishing", name = "Fishing", kind = "event", basis = "server",
+    weekdays = { 1 }, hour = 14, minute = 0, duration = 120 }
+local events = { raid, fishing }
 
 -- Test helpers ------------------------------------------------------------------------------
 
@@ -424,10 +422,10 @@ test("server offset from a calendar reading", function()
 end)
 
 test("Data.lua: the schedule entries are well formed", function()
-    check(raid ~= nil, "raid entry missing")
-    check(fishing ~= nil, "fishing entry missing")
+    local schedule = ns.Data and ns.Data.schedule
+    check(type(schedule) == "table" and #schedule > 0, "ns.Data.schedule is missing or empty")
     local seen = {}
-    for index, event in ipairs(events) do
+    for index, event in ipairs(schedule or {}) do
         local label = "entry " .. index
         check(type(event.id) == "string" and event.id ~= "", label .. ": id")
         check(not seen[event.id], label .. ": duplicate id")
@@ -436,7 +434,7 @@ test("Data.lua: the schedule entries are well formed", function()
         check(event.kind == "raid" or event.kind == "event", label .. ": kind")
         check(event.basis == "eastern" or event.basis == "server", label .. ": basis")
         check(type(event.weekdays) == "table" and #event.weekdays > 0, label .. ": weekdays")
-        for _, weekday in ipairs(event.weekdays or {}) do
+        for _, weekday in ipairs(type(event.weekdays) == "table" and event.weekdays or {}) do
             check(type(weekday) == "number" and weekday >= 1 and weekday <= 7 and weekday % 1 == 0,
                 label .. ": weekday value")
         end
@@ -446,26 +444,10 @@ test("Data.lua: the schedule entries are well formed", function()
         check(event.formation == nil or (type(event.formation) == "number" and event.formation > 0),
             label .. ": formation")
         check(event.note == nil or type(event.note) == "string", label .. ": note")
-    end
-    -- The published schedule: raids Tuesday, Thursday, Sunday, 9 PM to midnight Eastern, forming
-    -- up at 8:30 PM; the tournament Sundays at 2 PM server time.
-    if raid then
-        local days = {}
-        for _, weekday in ipairs(raid.weekdays) do
-            days[weekday] = true
-        end
-        check(days[1] and days[3] and days[5] and #raid.weekdays == 3, "raid days are Sun, Tue, Thu")
-        eq(raid.basis, "eastern", "raid basis")
-        eq(raid.hour * 60 + raid.minute, 21 * 60, "raid start")
-        eq(raid.duration, 180, "raid duration")
-        eq(raid.formation, 30, "raid formation")
-    end
-    if fishing then
-        eq(fishing.basis, "server", "tournament basis")
-        eq(#fishing.weekdays, 1, "tournament runs one day")
-        eq(fishing.weekdays[1], 1, "tournament day is Sunday")
-        eq(fishing.hour * 60 + fishing.minute, 14 * 60, "tournament start")
-        eq(fishing.duration, 120, "tournament duration")
+        -- Whatever the times are, the logic must be able to place the entry (server on UTC-5).
+        local nextUp = Schedule.Next(event, 1797256800, EST)
+        check(nextUp ~= nil and nextUp.start > 1797256800 and nextUp.finish > nextUp.start,
+            label .. ": has a next occurrence")
     end
 end)
 
