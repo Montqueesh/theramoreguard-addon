@@ -1,5 +1,5 @@
--- The schedule window and the game side of the clock: "now", the server's UTC offset and how
--- times are shown. The time arithmetic itself is in Schedule.lua.
+-- The schedule window and how times are shown. The time arithmetic itself is in Schedule.lua;
+-- the server's UTC offset is measured by ns.MeasureServerOffset in Core.lua.
 -- Nothing here reads combat data: only the clock, one display setting and the addon's own frame.
 local _, ns = ...
 
@@ -29,20 +29,6 @@ local serverOffset -- seconds, or nil when the server clock could not be read
 local shownSecond -- the GetServerTime() value the window last drew
 
 -- Clock --------------------------------------------------------------------------------------
-
--- The server clock's UTC offset in seconds, from the server's calendar reading compared with
--- GetServerTime() (UTC). Returns nil ("time unknown") when the reading is missing, empty or zeroed.
-local function MeasureServerOffset()
-    if not (C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime) then
-        return nil
-    end
-    local calendar = C_DateAndTime.GetCurrentCalendarTime()
-    if type(calendar) ~= "table" then
-        return nil
-    end
-    return Schedule.OffsetFromCalendar(GetServerTime(), calendar.year, calendar.month, calendar.monthDay,
-        calendar.hour, calendar.minute)
-end
 
 -- The player's game clock setting: 24-hour when "timeMgrUseMilitaryTime" is on.
 local function Use24Hour()
@@ -226,7 +212,7 @@ local function CreateWindow()
 
     frame:SetScript("OnShow", function()
         -- Measured each time the window opens, so a change of the server's clock is picked up.
-        serverOffset = MeasureServerOffset()
+        serverOffset = ns.MeasureServerOffset()
         sinceCheck = 0
         Refresh()
     end)
