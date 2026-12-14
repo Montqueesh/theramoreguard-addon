@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Theramore Guard
+## Notes: Guild companion for <The Theramore Guard> on WoW Forever.
+## Author: Montqueesh
+## Version: @project-version@
+## IconTexture: Interface\Icons\INV_Misc_Anchor
+## SavedVariables: TheramoreGuardDB
+## X-Website: https://www.theramoreguard.com
+## X-License: MIT
+# TODO (release milestone): add "## X-Curse-Project-ID: <id>" and "## X-Wago-ID: <id>".
+
+Data.lua
+Core.lua

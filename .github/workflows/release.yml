@@ -1,0 +1,28 @@
+name: release
+
+# Tags must be annotated (git tag -a v0.1.0 -m "v0.1.0"): the packager reads the version from them.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write # needed to create the GitHub release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # TODO (release milestone): add the repository secrets, then uncomment. The project IDs go in
+      # TheramoreGuard.toc (X-Curse-Project-ID, X-Wago-ID). Without a token and an ID the packager
+      # skips that upload and still creates the GitHub release.
+      # CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      # WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history and tags, for the version
+
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
