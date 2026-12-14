@@ -26,13 +26,34 @@ local function InitDB()
     ns.db = TheramoreGuardDB
 end
 
+local function Print(message)
+    print(("%s: %s"):format(CHAT_PREFIX, message))
+end
+
 local function PrintVersion()
     local _, _, _, interfaceVersion = GetBuildInfo()
-    print(("%s: version %s, interface %s"):format(CHAT_PREFIX, GetVersion(), tostring(interfaceVersion)))
+    Print(("version %s, interface %s"):format(GetVersion(), tostring(interfaceVersion)))
+end
+
+-- /tg            open or close the schedule window
+-- /tg version    print the addon version and the client's interface number
+-- /tg reset      put the window back at its default position
+local function OnSlashCommand(message)
+    local command = (message or ""):lower():match("^%s*(.-)%s*$")
+    if command == "" then
+        ns.Window.Toggle()
+    elseif command == "version" then
+        PrintVersion()
+    elseif command == "reset" then
+        ns.Window.ResetPosition()
+        Print("window position reset.")
+    else
+        Print("commands: /tg (open or close the window), /tg version, /tg reset")
+    end
 end
 
 SLASH_THERAMOREGUARD1 = "/tg"
-SlashCmdList.THERAMOREGUARD = PrintVersion
+SlashCmdList.THERAMOREGUARD = OnSlashCommand
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")

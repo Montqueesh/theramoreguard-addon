@@ -2,11 +2,17 @@
 
 A World of Warcraft addon for the guild <The Theramore Guard> on WoW Forever. Guild website: https://www.theramoreguard.com
 
-**Status:** early scaffold. The addon loads and answers `/tg`; the guild features (raid schedule and countdown, reminders, loot rules, ranks, links) come later.
+**Status:** early. The addon shows the guild's schedule with a countdown to the next event; reminders, settings, loot rules, ranks and links come later.
 
 ## Using it
 
-Type `/tg` in chat. It prints the addon version and the client's interface number.
+| Command | What it does |
+| --- | --- |
+| `/tg` | Opens or closes the schedule window |
+| `/tg version` | Prints the addon version and the client's interface number |
+| `/tg reset` | Puts the window back at its default position |
+
+The window shows the next event, its start in your local time, a countdown, the formation time for raids, and the coming week. While an event is running it says so and counts down to the end. Times follow your game clock's 12 or 24 hour setting. Drag the window to move it; Escape closes it.
 
 There is no packaged release yet. To run it from source, see "Developing" below.
 
@@ -16,17 +22,27 @@ There is no packaged release yet. To run it from source, see "Developing" below.
 - Forever uses the modern (Mainline) API, not the Classic one. Check on https://warcraft.wiki.gg that a function is available on Forever before using it.
 - Lua 5.1, no external libraries.
 - Saved data lives in `TheramoreGuardDB`. Never key it by realm: `GetRealmName()` returns an empty string on Forever.
+- `Data.lua` and `Schedule.lua` are pure Lua: they call no game function and read no clock, so the unit tests run them outside the game. Keep them that way.
+- Each scheduled event has a time basis. `"eastern"` events are in US Eastern wall-clock time, converted with the US daylight-saving rules. `"server"` events are on the game server's clock; the window measures that clock's UTC offset each time it opens (`C_DateAndTime.GetCurrentCalendarTime()` against `GetServerTime()`, rounded to 15 minutes) and shows "server time unknown" if it can't.
+- An event is in progress from its start up to, but not including, its end.
+
+## Changing the schedule
+
+Edit `Data.lua`; the comment at the top of the list explains each field. Weekdays are numbered from 1 (Sunday) to 7 (Saturday), on the event's own clock. No other file needs to change. Run the tests afterwards: they check that every entry is well formed.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `TheramoreGuard.toc` | Addon metadata and load order |
-| `Data.lua` | Static guild data (empty for now) |
+| `Data.lua` | Static guild data: the schedule |
+| `Schedule.lua` | Time logic: next occurrence, in progress, the coming week |
 | `Core.lua` | Event frame, saved variables, `/tg` |
+| `Window.lua` | The schedule window, the server clock offset and time display |
+| `tests/run.lua` | Unit tests for `Schedule.lua` and `Data.lua` (not packaged) |
 | `.pkgmeta` | Packaging settings for the release workflow |
 | `.luacheckrc` | Lint settings |
-| `.github/workflows/ci.yml` | Runs luacheck on pull requests |
+| `.github/workflows/ci.yml` | Runs luacheck and the unit tests on pull requests |
 | `.github/workflows/release.yml` | Packages a release when a `v*` tag is pushed |
 
 ## Developing
@@ -37,13 +53,16 @@ The addon's folder in the game must be named `TheramoreGuard`, matching the TOC 
 mklink /J "<WoW install>\_forever_\Interface\AddOns\TheramoreGuard" "<path to this repo>"
 ```
 
-Restart the game once so it finds the new addon; after that, `/reload` picks up Lua changes. A change to the TOC file needs a restart. Run from source, `/tg` reports the version as `dev`, because the packager fills in the real version only when it builds a release.
+Restart the game once so it finds the new addon; after that, `/reload` picks up Lua changes. A change to the TOC file needs a restart. Run from source, `/tg version` reports the version as `dev`, because the packager fills in the real version only when it builds a release.
 
-Lint before opening a pull request:
+Lint and run the unit tests before opening a pull request. The tests need only Lua 5.1 and exit non-zero on a failure:
 
 ```
 luacheck .
+lua5.1 tests/run.lua
 ```
+
+`main` changes only through pull requests, and both checks (`luacheck` and `tests`) must pass before one can merge.
 
 ## Releasing
 
