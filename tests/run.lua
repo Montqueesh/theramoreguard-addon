@@ -462,8 +462,9 @@ test("reminders: the coming week from Monday morning", function()
     reminderIs(list[2], "2", "raid:1797386400:formation", 1797384600, "formation")
     reminderIs(list[3], "3", "raid:1797559200:early", 1797555600, "early")
     reminderIs(list[4], "4", "raid:1797559200:formation", 1797557400, "formation")
-    reminderIs(list[5], "5", "fishing:1797793200:early", 1797791400, "early")
-    reminderIs(list[6], "6", "fishing:1797793200:start", 1797793200, "start")
+    -- The tournament is on the server's clock, so its keys carry its server-calendar date.
+    reminderIs(list[5], "5", "fishing:2026-12-20:early", 1797791400, "early")
+    reminderIs(list[6], "6", "fishing:2026-12-20:start", 1797793200, "start")
     reminderIs(list[7], "7", "raid:1797818400:early", 1797814800, "early")
     reminderIs(list[8], "8", "raid:1797818400:formation", 1797816600, "formation")
     eq(list[1].occurrence.start, RAID_START, "a reminder carries its occurrence")
@@ -590,6 +591,44 @@ test("reminders: keys are stable across calls", function()
     end
 end)
 
+test("reminders: a server-time key does not depend on the measured offset", function()
+    local monday = utc(2026, 12, 14, 14, 0)
+    -- The tournament is on Sunday 2026-12-20 of the server's calendar whatever the offset is.
+    -- UTC-5: early 18:30 UTC, start 19:00 UTC. UTC-6: 19:30 and 20:00 UTC. UTC-8: 21:30 and 22:00.
+    local offsets = { EST, -6 * 3600, PST }
+    local earlyAt = { utc(2026, 12, 20, 18, 30), utc(2026, 12, 20, 19, 30), utc(2026, 12, 20, 21, 30) }
+    for index, offset in ipairs(offsets) do
+        local list = Reminders.Upcoming({ fishing }, monday, offset, Reminders.DEFAULTS)
+        reminderIs(list[1], "early, offset " .. index, "fishing:2026-12-20:early", earlyAt[index], "early")
+        reminderIs(list[2], "start, offset " .. index, "fishing:2026-12-20:start", earlyAt[index] + 1800, "start")
+    end
+    -- Server on UTC+14: Sunday 2:00 PM is 00:00 UTC Sunday, so the early reminder falls at 23:30
+    -- UTC on Saturday December 19. The key still carries the server's date, December 20.
+    local list = Reminders.Upcoming({ fishing }, monday, 14 * 3600, Reminders.DEFAULTS)
+    reminderIs(list[1], "UTC+14 early", "fishing:2026-12-20:early", utc(2026, 12, 19, 23, 30), "early")
+    reminderIs(list[2], "UTC+14 start", "fishing:2026-12-20:start", utc(2026, 12, 20, 0, 0), "start")
+    -- The early reminder is shown with the offset measured as UTC-5 (1:30 PM = 18:30 UTC). The
+    -- offset is then measured as UTC-6, which moves 1:30 PM to 19:30 UTC. The check that passes
+    -- that instant (19:30:10 UTC, previous check 19:29:40) must stay silent.
+    local later = FISH_EARLY + 3600
+    local due = Reminders.Due({ fishing }, FISH_EARLY + 10, FISH_EARLY - 20, {}, EST, Reminders.DEFAULTS)
+    eq(#due, 1, "shown on UTC-5")
+    local shown = { [due[1].keys[1]] = due[1].occurrence.start }
+    eq(#Reminders.Due({ fishing }, later + 10, later - 20, shown, -6 * 3600, Reminders.DEFAULTS), 0,
+        "no repeat after the offset changes")
+    -- Nor as a catch-up after a relog, still before the start on UTC-6 (20:00 UTC).
+    eq(#Reminders.Due({ fishing }, later + 600, nil, shown, -6 * 3600, Reminders.DEFAULTS), 0,
+        "no catch-up repeat after the offset changes")
+    -- Without the shown key that same check does fire, so the silence above comes from the key.
+    eq(#Reminders.Due({ fishing }, later + 10, later - 20, {}, -6 * 3600, Reminders.DEFAULTS), 1,
+        "fires when not shown")
+    -- Next week's tournament has its own date: Sunday 2026-12-27.
+    list = Reminders.Upcoming({ fishing }, utc(2026, 12, 21, 14, 0), EST, Reminders.DEFAULTS)
+    eq(list[1].key, "fishing:2026-12-27:early", "the following week")
+    -- Eastern-time events keep the UTC start in their key.
+    eq(Reminders.Upcoming({ raid }, monday, PST, Reminders.DEFAULTS)[1].key, "raid:1797386400:early", "raid key")
+end)
+
 test("reminders: a live tick fires each reminder once", function()
     local settings = Reminders.DEFAULTS
     local shown = {}
@@ -663,14 +702,14 @@ end)
 
 test("reminders: the tournament's start reminder", function()
     local settings = Reminders.DEFAULTS
-    local shown = { ["fishing:1797793200:early"] = FISH_START }
+    local shown = { ["fishing:2026-12-20:early"] = FISH_START }
     -- The check five seconds after 2:00 PM server time (previous check 25 seconds before it)
     -- still fires the start reminder, although the event has begun.
     local due = Reminders.Due(events, FISH_START + 5, FISH_START - 25, shown, EST, settings)
     eq(#due, 1, "items")
     eq(due[1].reminder.type, "start", "type")
     eq(due[1].catchUp, false, "live")
-    eq(due[1].keys[1], "fishing:1797793200:start", "key")
+    eq(due[1].keys[1], "fishing:2026-12-20:start", "key")
     eq(Reminders.Text(due[1].occurrence, FISH_START + 5), "Fishing is starting now.", "text")
     -- Logging in five seconds after the start shows nothing.
     eq(#Reminders.Due(events, FISH_START + 5, nil, {}, EST, settings), 0, "login after the start")

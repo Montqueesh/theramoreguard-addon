@@ -4,8 +4,8 @@
 --
 -- Conventions
 --   * Weekdays are 1 = Sunday ... 7 = Saturday, as in Data.lua.
---   * An occurrence is a table { event = <Data entry>, start = <UTC>, finish = <UTC>,
---     formation = <UTC or nil> }.
+--   * An occurrence is a table { event = <Data entry>, day = <its date on the event's own clock,
+--     as days from 1970-01-01>, start = <UTC>, finish = <UTC>, formation = <UTC or nil> }.
 --   * An event is in progress when start <= now < finish: the start is inclusive, the end is
 --     exclusive. At exactly the start the event is in progress and "next" is the one after it; at
 --     exactly the end it is over.
@@ -132,6 +132,7 @@ local function OccurrenceOnDay(event, days, serverOffset)
     end
     local occurrence = {
         event = event,
+        day = days,
         start = start,
         finish = start + event.duration * 60,
     }

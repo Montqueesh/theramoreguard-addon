@@ -8,9 +8,11 @@
 --     "formation" or "start".
 --   * A reminder is a table { key = <string>, at = <UTC>, type = <string>, occurrence = <as in
 --     Schedule.lua>, event = <Data entry> }.
---   * The key is "<event id>:<occurrence start, UTC>:<type>". It is the same on every call for the
---     same occurrence, so it records that a reminder was shown. A server-time event's start
---     depends on the measured server offset, so its key changes if that offset does.
+--   * The key is the same on every call for the same occurrence, so it records that a reminder
+--     was shown. For an Eastern-time event it is "<event id>:<occurrence start, UTC>:<type>". A
+--     server-time event's start depends on the measured server offset, so its key uses the
+--     occurrence's date on the server calendar instead, "<event id>:<YYYY-MM-DD>:<type>": a change
+--     in the measured offset moves the instant but cannot make a shown reminder repeat.
 --   * Settings are the table in DEFAULTS. A missing key counts as on; only `false` turns
 --     something off.
 --   * A server-time event with an unknown (nil) server offset has no reminders, never guessed ones.
@@ -55,10 +57,18 @@ local function IsEnabled(event, settings)
     return settings[switch] ~= false
 end
 
+-- The part of a key that names the occurrence. Never built from the measured server offset.
+local function OccurrenceId(occurrence)
+    if occurrence.event.basis == "server" then
+        return ("%04d-%02d-%02d"):format(Schedule.CivilFromDays(occurrence.day))
+    end
+    -- "%.0f", not "%d": Lua 5.1 formats "%d" through a C long, which is 32 bits on Windows.
+    return ("%.0f"):format(occurrence.start)
+end
+
 local function MakeReminder(occurrence, kind, at)
     return {
-        -- "%.0f", not "%d": Lua 5.1 formats "%d" through a C long, which is 32 bits on Windows.
-        key = ("%s:%.0f:%s"):format(occurrence.event.id, occurrence.start, kind),
+        key = ("%s:%s:%s"):format(occurrence.event.id, OccurrenceId(occurrence), kind),
         at = at,
         type = kind,
         occurrence = occurrence,
@@ -127,7 +137,7 @@ function Reminders.Due(events, now, lastCheck, shown, serverOffset, settings)
         if not (shown and shown[reminder.key]) then
             local live = ticking and reminder.at > lastCheck
             if live or now < reminder.occurrence.start then
-                local id = reminder.event.id .. ":" .. reminder.occurrence.start
+                local id = reminder.event.id .. ":" .. OccurrenceId(reminder.occurrence)
                 local item = byOccurrence[id]
                 if not item then
                     item = { occurrence = reminder.occurrence, event = reminder.event, keys = {} }
