@@ -10,4 +10,6 @@
 # TODO (release milestone): add "## X-Curse-Project-ID: <id>" and "## X-Wago-ID: <id>".
 
 Data.lua
+Schedule.lua
 Core.lua
+Window.lua
